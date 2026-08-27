@@ -1,6 +1,6 @@
 [package]
-name = "adsb-core"
-description = "no_std, no_alloc parser and encoder for ADS-B (Mode S extended squitter, DF17) messages"
+name = "es1090"
+description = "no_std, no_alloc parser and encoder for 1090ES/DF17 (ADS-B extended squitter) messages"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true

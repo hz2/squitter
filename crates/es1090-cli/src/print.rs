@@ -1,7 +1,7 @@
 //! Human-readable printing of decoded ADS-B messages.
 
-use adsb_core::message::Altitude;
-use adsb_core::{AdsbMessage, Frame};
+use es1090::message::Altitude;
+use es1090::{AdsbMessage, Frame};
 
 /// Formats an optional float to one decimal place, or `n/a`.
 fn opt_f64(v: Option<f64>) -> String {

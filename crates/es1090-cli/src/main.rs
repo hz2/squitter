@@ -1,4 +1,4 @@
-//! Command-line demo decoder for `adsb-core`.
+//! Command-line demo decoder for `es1090`.
 //!
 //! Reads hex-encoded DF17 (ADS-B extended squitter) frames from a file (or
 //! stdin) and prints the decoded message for each line.
@@ -7,9 +7,9 @@ use std::fs::File;
 use std::io::{self, BufRead, BufReader};
 use std::path::PathBuf;
 
-use adsb_core::{AdsbError, AdsbMessage, Frame};
 use anyhow::{Context, Result};
 use clap::Parser;
+use es1090::{AdsbError, AdsbMessage, Frame};
 
 mod print;
 

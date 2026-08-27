@@ -1,5 +1,5 @@
 {
-  description = "no_std ADS-B (Mode S DF17) message parser and encoder";
+  description = "no_std 1090ES/DF17 (ADS-B extended squitter) message parser and encoder";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -48,39 +48,39 @@
         commonArgs = {
           inherit src;
           strictDeps = true;
-          pname = "adsb-workspace";
+          pname = "es1090-workspace";
           version = "0.1.0";
         };
 
         cargoArtifacts = craneLib.buildDepsOnly commonArgs;
 
-        adsb-cli = craneLib.buildPackage (
+        es1090-cli = craneLib.buildPackage (
           commonArgs
           // {
             inherit cargoArtifacts;
-            pname = "adsb-cli";
-            cargoExtraArgs = "-p adsb-cli";
+            pname = "es1090-cli";
+            cargoExtraArgs = "-p es1090-cli";
           }
         );
 
-        adsb-core = craneLib.buildPackage (
+        es1090 = craneLib.buildPackage (
           commonArgs
           // {
             inherit cargoArtifacts;
-            pname = "adsb-core";
-            cargoExtraArgs = "-p adsb-core";
+            pname = "es1090";
+            cargoExtraArgs = "-p es1090";
             doCheck = false;
           }
         );
       in
       {
         packages = {
-          default = adsb-cli;
-          inherit adsb-cli adsb-core;
+          default = es1090-cli;
+          inherit es1090-cli es1090;
         };
 
         checks = {
-          inherit adsb-cli adsb-core;
+          inherit es1090-cli es1090;
 
           tests = craneLib.cargoTest (commonArgs // { inherit cargoArtifacts; });
 
@@ -113,14 +113,14 @@
             // {
               inherit cargoArtifacts;
               pnameSuffix = "-nostd-verify";
-              buildPhaseCargoCommand = "cargo build -p adsb-core --target thumbv7em-none-eabi";
+              buildPhaseCargoCommand = "cargo build -p es1090 --target thumbv7em-none-eabi";
               installPhaseCommand = "mkdir -p $out";
             }
           );
         };
 
         devShells.default = pkgs.mkShell {
-          inputsFrom = [ adsb-cli ];
+          inputsFrom = [ es1090-cli ];
           packages = [
             rustToolchain
             pkgs.rust-analyzer
