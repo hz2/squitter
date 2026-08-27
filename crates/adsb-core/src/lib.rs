@@ -35,8 +35,7 @@ pub use message::AdsbMessage;
 /// Returns an [`AdsbError`] if the frame fails to parse/CRC-validate, or its
 /// `ME` field's type code isn't one this crate decodes yet.
 pub fn decode_line(line: &str) -> Result<AdsbMessage, AdsbError> {
-    let frame = Frame::parse(line)?;
-    Ok(AdsbMessage::decode(frame.me())?)
+    Frame::parse(line)?.decode_message()
 }
 
 /// Encodes a typed ADS-B message into a full DF17 [`Frame`], given the

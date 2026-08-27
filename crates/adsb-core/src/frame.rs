@@ -4,7 +4,8 @@
 //! comma-delimited NMEA sentence with six-bit ASCII armor.
 
 use crate::crc;
-use crate::error::FrameError;
+use crate::error::{AdsbError, FrameError};
+use crate::message::AdsbMessage;
 
 /// The downlink format this crate decodes: civil ADS-B extended squitter.
 const DF17: u8 = 17;
@@ -88,6 +89,15 @@ impl Frame {
     #[must_use]
     pub const fn bytes(&self) -> &[u8; 14] {
         &self.bytes
+    }
+
+    /// Decodes this frame's `ME` field into a typed ADS-B message.
+    ///
+    /// # Errors
+    /// Returns an [`AdsbError`] if the type code isn't one this crate
+    /// decodes yet.
+    pub fn decode_message(&self) -> Result<AdsbMessage, AdsbError> {
+        Ok(AdsbMessage::decode(self.me())?)
     }
 
     /// Formats this frame as a 28-character uppercase hex string, writing
