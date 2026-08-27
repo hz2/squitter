@@ -6,10 +6,6 @@ members = ["crates/squitter", "crates/squitter-cli"]
 version = "0.1.0"
 authors = ["hz2 <dev.json2@gmail.com>"]
 edition = "2024"
-# Starting guess, matching aivdm's actual verified floor (same sign-extension
-# pattern via cast_signed/cast_unsigned in a const fn is expected here too).
-# Re-verify with `cargo msrv find` once the bit engine exists, rather than
-# trusting this -- aivdm's own first guess (1.98.0) was wrong.
 rust-version = "1.87.0"
 license = "MIT"
 repository = "https://github.com/hz2/squitter"
