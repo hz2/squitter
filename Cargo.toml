@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/es1090", "crates/es1090-cli"]
+members = ["crates/squitter", "crates/squitter-cli"]
 
 [workspace.package]
 version = "0.1.0"

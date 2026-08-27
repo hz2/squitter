@@ -148,22 +148,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "es1090"
-version = "0.1.0"
-dependencies = [
- "proptest",
-]
-
-[[package]]
-name = "es1090-cli"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "es1090",
-]
-
-[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -374,6 +358,22 @@ dependencies = [
  "quick-error",
  "tempfile",
  "wait-timeout",
+]
+
+[[package]]
+name = "squitter"
+version = "0.1.0"
+dependencies = [
+ "proptest",
+]
+
+[[package]]
+name = "squitter-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "squitter",
 ]
 
 [[package]]

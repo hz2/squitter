@@ -1,4 +1,4 @@
-//! Command-line demo decoder for `es1090`.
+//! Command-line demo decoder for `squitter`.
 //!
 //! Reads hex-encoded DF17 (ADS-B extended squitter) frames from a file (or
 //! stdin) and prints the decoded message for each line.
@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use clap::Parser;
-use es1090::{AdsbError, AdsbMessage, Frame};
+use squitter::{AdsbError, AdsbMessage, Frame};
 
 mod print;
 

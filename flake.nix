@@ -48,39 +48,39 @@
         commonArgs = {
           inherit src;
           strictDeps = true;
-          pname = "es1090-workspace";
+          pname = "squitter-workspace";
           version = "0.1.0";
         };
 
         cargoArtifacts = craneLib.buildDepsOnly commonArgs;
 
-        es1090-cli = craneLib.buildPackage (
+        squitter-cli = craneLib.buildPackage (
           commonArgs
           // {
             inherit cargoArtifacts;
-            pname = "es1090-cli";
-            cargoExtraArgs = "-p es1090-cli";
+            pname = "squitter-cli";
+            cargoExtraArgs = "-p squitter-cli";
           }
         );
 
-        es1090 = craneLib.buildPackage (
+        squitter = craneLib.buildPackage (
           commonArgs
           // {
             inherit cargoArtifacts;
-            pname = "es1090";
-            cargoExtraArgs = "-p es1090";
+            pname = "squitter";
+            cargoExtraArgs = "-p squitter";
             doCheck = false;
           }
         );
       in
       {
         packages = {
-          default = es1090-cli;
-          inherit es1090-cli es1090;
+          default = squitter-cli;
+          inherit squitter-cli squitter;
         };
 
         checks = {
-          inherit es1090-cli es1090;
+          inherit squitter-cli squitter;
 
           tests = craneLib.cargoTest (commonArgs // { inherit cargoArtifacts; });
 
@@ -113,14 +113,14 @@
             // {
               inherit cargoArtifacts;
               pnameSuffix = "-nostd-verify";
-              buildPhaseCargoCommand = "cargo build -p es1090 --target thumbv7em-none-eabi";
+              buildPhaseCargoCommand = "cargo build -p squitter --target thumbv7em-none-eabi";
               installPhaseCommand = "mkdir -p $out";
             }
           );
         };
 
         devShells.default = pkgs.mkShell {
-          inputsFrom = [ es1090-cli ];
+          inputsFrom = [ squitter-cli ];
           packages = [
             rustToolchain
             pkgs.rust-analyzer

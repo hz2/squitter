@@ -1,5 +1,5 @@
 [package]
-name = "es1090"
+name = "squitter"
 description = "no_std, no_alloc parser and encoder for 1090ES/DF17 (ADS-B extended squitter) messages"
 version.workspace = true
 authors.workspace = true

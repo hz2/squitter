@@ -1,6 +1,6 @@
 [package]
-name = "es1090-cli"
-description = "Command-line decoder for 1090ES/DF17 (ADS-B extended squitter) hex frames, built on es1090"
+name = "squitter-cli"
+description = "Command-line decoder for 1090ES/DF17 (ADS-B extended squitter) hex frames, built on squitter"
 version.workspace = true
 authors.workspace = true
 edition.workspace = true
@@ -10,13 +10,13 @@ keywords = ["adsb", "mode-s", "aviation", "cli", "aircraft"]
 categories = ["command-line-utilities", "parser-implementations"]
 
 [[bin]]
-name = "es1090"
+name = "squitter"
 path = "src/main.rs"
 
 [lints]
 workspace = true
 
 [dependencies]
-es1090 = { path = "../es1090", version = "0.1.0" }
+squitter = { path = "../squitter", version = "0.1.0" }
 clap = { version = "4", features = ["derive"] }
 anyhow = "1"
