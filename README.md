@@ -13,7 +13,9 @@ frames), commonly represented as raw hex (e.g. `dump1090`'s
   surface position, airborne position, and airborne velocity. Every test
   fixture is a real captured hex frame, cross-checked against
   [`pyModeS`](https://github.com/junzis/pyModeS)'s own test suite, not
-  synthetic round trips.
+  synthetic round trips. `tests/real_world_corpus.rs` additionally
+  cross-checks against an independent bulk decode (via pyModeS itself) of
+  over a thousand unique real captured frames.
 - **Fuzz-tested with [proptest](https://docs.rs/proptest)**: message
   decode/encode never panics on arbitrary bytes, and reaches a fixed point
   after one encode/decode pass, over the full space of raw `ME` payloads

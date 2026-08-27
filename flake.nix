@@ -43,7 +43,15 @@
         msrvToolchain = pkgs.rust-bin.stable."1.87.0".default;
         craneLibMsrv = (crane.mkLib pkgs).overrideToolchain msrvToolchain;
 
-        src = craneLib.cleanCargoSource ./.;
+        # cleanCargoSource only keeps Rust/Cargo-relevant files; the
+        # real-world-corpus test also needs its checked-in fixture data.
+        src = pkgs.lib.fileset.toSource {
+          root = ./.;
+          fileset = pkgs.lib.fileset.unions [
+            (craneLib.fileset.commonCargoSources ./.)
+            ./crates/squitter/tests/fixtures
+          ];
+        };
 
         commonArgs = {
           inherit src;
