@@ -12,6 +12,8 @@ edition = "2024"
 # trusting this -- aivdm's own first guess (1.98.0) was wrong.
 rust-version = "1.87.0"
 license = "MIT"
+repository = "https://github.com/hz2/squitter"
+homepage = "https://github.com/hz2/squitter"
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }

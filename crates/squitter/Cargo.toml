@@ -6,6 +6,10 @@ authors.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/squitter"
+readme = "../../README.md"
 keywords = ["adsb", "mode-s", "aviation", "no-std", "aircraft"]
 categories = ["parser-implementations", "no-std", "embedded", "encoding"]
 
