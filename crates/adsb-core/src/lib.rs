@@ -8,9 +8,8 @@
 //! - [`frame`] parses and CRC-24-validates a hex-encoded DF17 frame.
 //! - [`bits`] reads and writes arbitrary-width fields directly against the
 //!   frame's plain binary bytes.
-//! - a `message` layer (not yet implemented) will decode/encode the
-//!   bit-packed `ME` field into a typed message, one variant per supported
-//!   type-code family.
+//! - [`message`] decodes/encodes the bit-packed `ME` field into a typed
+//!   [`AdsbMessage`], one variant per supported type-code family.
 //!
 //! # No allocation
 //!
@@ -23,9 +22,52 @@ pub mod bits;
 pub mod crc;
 pub mod error;
 pub mod frame;
+pub mod message;
+pub mod string;
 
 pub use error::AdsbError;
 pub use frame::Frame;
+pub use message::AdsbMessage;
+
+/// Decodes a single hex-encoded DF17 frame into a typed ADS-B message.
+///
+/// # Errors
+/// Returns an [`AdsbError`] if the frame fails to parse/CRC-validate, or its
+/// `ME` field's type code isn't one this crate decodes yet.
+pub fn decode_line(line: &str) -> Result<AdsbMessage, AdsbError> {
+    let frame = Frame::parse(line)?;
+    Ok(AdsbMessage::decode(frame.me())?)
+}
+
+/// Encodes a typed ADS-B message into a full DF17 [`Frame`], given the
+/// transmitting aircraft's 24-bit ICAO address and transponder capability
+/// level (only the low 24/3 bits of each are used, respectively).
+///
+/// # Errors
+/// Returns an [`AdsbError`] if the message's `ME` payload doesn't fit in 56
+/// bits (not possible for any message type this crate currently supports,
+/// but kept fallible for forward compatibility).
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "icao_address is documented as a 24-bit field; only the low 24 bits are used"
+)]
+pub fn encode_frame(
+    message: &AdsbMessage,
+    icao_address: u32,
+    capability: u8,
+) -> Result<Frame, AdsbError> {
+    let mut me = [0u8; 7];
+    let mut w = bits::BitWriter::new(&mut me);
+    message.encode(&mut w)?;
+
+    let mut bytes = [0u8; 14];
+    bytes[0] = (17 << 3) | (capability & 0b111);
+    bytes[1] = (icao_address >> 16) as u8;
+    bytes[2] = (icao_address >> 8) as u8;
+    bytes[3] = icao_address as u8;
+    bytes[4..11].copy_from_slice(&me);
+    Ok(Frame::from_data(bytes))
+}
 
 #[cfg(test)]
 mod tests {
@@ -33,7 +75,26 @@ mod tests {
 
     #[test]
     fn decodes_a_real_frame() {
-        let f = Frame::parse("8D406B902015A678D4D220AA4BDA").unwrap();
-        assert_eq!(f.icao_address(), 0x0040_6B90);
+        let msg = decode_line("8D406B902015A678D4D220AA4BDA").unwrap();
+        let AdsbMessage::Identification(id) = msg;
+        assert_eq!(id.type_code, 4);
+    }
+
+    #[test]
+    fn decodes_and_recognizes_the_klm_callsign_fixture() {
+        let msg = decode_line("8D4840D6202CC371C32CE0576098").unwrap();
+        let AdsbMessage::Identification(id) = msg;
+        assert_eq!(id.callsign.as_str(), "KLM1023");
+    }
+
+    #[test]
+    fn encode_frame_round_trips() {
+        let original = decode_line("8D4840D6202CC371C32CE0576098").unwrap();
+        let frame = encode_frame(&original, 0x0048_40D6, 5).unwrap();
+
+        let mut buf = [0u8; 28];
+        let hex = frame.write_hex(&mut buf);
+        let re_decoded = decode_line(hex).unwrap();
+        assert_eq!(re_decoded, original);
     }
 }

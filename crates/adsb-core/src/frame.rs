@@ -89,6 +89,20 @@ impl Frame {
     pub const fn bytes(&self) -> &[u8; 14] {
         &self.bytes
     }
+
+    /// Formats this frame as a 28-character uppercase hex string, writing
+    /// into `buf` (no allocation) and returning the written slice. Does not
+    /// add dump1090's `*`/`;` framing; wrap the result yourself if needed.
+    #[must_use]
+    pub fn write_hex<'b>(&self, buf: &'b mut [u8; 28]) -> &'b str {
+        const HEX_DIGITS: &[u8; 16] = b"0123456789ABCDEF";
+        for (i, &byte) in self.bytes.iter().enumerate() {
+            buf[i * 2] = HEX_DIGITS[(byte >> 4) as usize];
+            buf[i * 2 + 1] = HEX_DIGITS[(byte & 0x0F) as usize];
+        }
+        // every byte maps to two ASCII hex digits, always valid UTF-8.
+        core::str::from_utf8(buf).unwrap_or_default()
+    }
 }
 
 #[cfg(test)]
@@ -165,5 +179,16 @@ mod tests {
         bytes[0] = DF17 << 3;
         let f = Frame::from_data(bytes);
         assert!(crc::verify(f.bytes()));
+    }
+
+    #[test]
+    fn write_hex_round_trips_through_parse() {
+        let original = Frame::parse(GOOD).unwrap();
+        let mut buf = [0u8; 28];
+        let hex = original.write_hex(&mut buf);
+        assert_eq!(hex, GOOD);
+
+        let reparsed = Frame::parse(hex).unwrap();
+        assert_eq!(reparsed, original);
     }
 }
