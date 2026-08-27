@@ -1,0 +1,16 @@
+[package]
+name = "adsb-core"
+description = "no_std, no_alloc parser and encoder for ADS-B (Mode S extended squitter, DF17) messages"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+keywords = ["adsb", "mode-s", "aviation", "no-std", "aircraft"]
+categories = ["parser-implementations", "no-std", "embedded", "encoding"]
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+proptest = "1"

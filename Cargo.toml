@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = ["crates/adsb-core", "crates/adsb-cli"]
+
+[workspace.package]
+version = "0.1.0"
+authors = ["hz2 <dev.json2@gmail.com>"]
+edition = "2024"
+# Starting guess, matching aivdm's actual verified floor (same sign-extension
+# pattern via cast_signed/cast_unsigned in a const fn is expected here too).
+# Re-verify with `cargo msrv find` once the bit engine exists, rather than
+# trusting this -- aivdm's own first guess (1.98.0) was wrong.
+rust-version = "1.87.0"
+license = "MIT"
+
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(kani)"] }
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1

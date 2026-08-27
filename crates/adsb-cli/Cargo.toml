@@ -1,0 +1,22 @@
+[package]
+name = "adsb-cli"
+description = "Command-line decoder for ADS-B (Mode S DF17) hex frames, built on adsb-core"
+version.workspace = true
+authors.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+keywords = ["adsb", "mode-s", "aviation", "cli", "aircraft"]
+categories = ["command-line-utilities", "parser-implementations"]
+
+[[bin]]
+name = "adsb"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+adsb-core = { path = "../adsb-core", version = "0.1.0" }
+clap = { version = "4", features = ["derive"] }
+anyhow = "1"
