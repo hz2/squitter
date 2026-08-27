@@ -103,6 +103,40 @@ mod tests {
     }
 
     #[test]
+    fn encodes_and_decodes_a_surface_position_through_a_df17_frame() {
+        // field values are real (from a captured DF18/TIS-B surface report
+        // at LFBO, see message::surface_position's own tests), but that
+        // capture is DF18, not DF17 -- this crate only accepts DF17, so
+        // round-trip the same real values through a DF17 frame here to
+        // exercise the full frame+message pipeline together.
+        let original = AdsbMessage::SurfacePosition(message::SurfacePosition {
+            type_code: 8,
+            movement_raw: 38,
+            track_status: true,
+            track_raw: 35,
+            utc_synced: true,
+            cpr_format: message::CprFormat::Even,
+            lat_cpr: 11052,
+            lon_cpr: 86083,
+        });
+        let frame = encode_frame(&original, 0x003A_23FF, 5).unwrap();
+        let mut buf = [0u8; 28];
+        let hex = frame.write_hex(&mut buf);
+        let re_decoded = decode_line(hex).unwrap();
+        assert_eq!(re_decoded, original);
+    }
+
+    #[test]
+    fn decodes_a_real_airborne_velocity_frame() {
+        let msg = decode_line("8D485020994409940838175B284F").unwrap();
+        let AdsbMessage::AirborneVelocity(vel) = msg else {
+            panic!("expected AirborneVelocity");
+        };
+        assert_eq!(vel.vertical_rate_fpm, Some(-832));
+        assert!((vel.ground_speed_knots().unwrap() - 159.2).abs() < 0.1);
+    }
+
+    #[test]
     fn encode_frame_round_trips() {
         let original = decode_line("8D4840D6202CC371C32CE0576098").unwrap();
         let frame = encode_frame(&original, 0x0048_40D6, 5).unwrap();

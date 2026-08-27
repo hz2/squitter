@@ -2,12 +2,14 @@
 //! a typed [`AdsbMessage`].
 
 mod airborne_position;
+mod airborne_velocity;
 mod identification;
 mod surface_position;
 
 pub mod cpr;
 
 pub use airborne_position::{AirbornePosition, Altitude, PositionPair};
+pub use airborne_velocity::{AirborneVelocity, VelocityData};
 pub use cpr::CprFormat;
 pub use identification::{CallSign, Identification};
 pub use surface_position::{
@@ -19,9 +21,11 @@ use crate::error::{BitError, MessageError};
 
 /// A decoded ADS-B message, one variant per supported type-code family.
 ///
-/// `#[non_exhaustive]`: more type-code families (airborne velocity) are
-/// still being added.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// `#[non_exhaustive]`: more type-code families may be added later.
+///
+/// Does not derive `Eq` (only `PartialEq`): `AirborneVelocity` carries an
+/// `Option<f64>` heading, and `f64` has no total order (`NaN`).
+#[derive(Debug, Clone, Copy, PartialEq)]
 #[non_exhaustive]
 pub enum AdsbMessage {
     /// Aircraft identification and category (type codes 1-4).
@@ -31,6 +35,9 @@ pub enum AdsbMessage {
     /// Airborne position, barometric altitude or GNSS height (type codes
     /// 9-18, 20-22).
     AirbornePosition(AirbornePosition),
+    /// Airborne velocity: ground speed or airspeed, vertical rate (type
+    /// code 19).
+    AirborneVelocity(AirborneVelocity),
 }
 
 impl AdsbMessage {
@@ -47,6 +54,7 @@ impl AdsbMessage {
             9..=18 | 20..=22 => Ok(Self::AirbornePosition(AirbornePosition::decode(
                 type_code, &mut r,
             )?)),
+            19 => Ok(Self::AirborneVelocity(AirborneVelocity::decode(&mut r)?)),
             other => Err(MessageError::UnknownTypeCode(other)),
         }
     }
@@ -56,6 +64,7 @@ impl AdsbMessage {
             Self::Identification(m) => m.encode(w),
             Self::SurfacePosition(m) => m.encode(w),
             Self::AirbornePosition(m) => m.encode(w),
+            Self::AirborneVelocity(m) => m.encode(w),
         }
     }
 }

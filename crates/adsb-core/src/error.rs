@@ -77,6 +77,9 @@ impl core::error::Error for FrameError {}
 pub enum MessageError {
     /// The 5-bit type code field did not match any known/decoded message family.
     UnknownTypeCode(u8),
+    /// An airborne velocity (type code 19) message's 3-bit subtype was a
+    /// reserved value (`0`, `5..=7`) this crate doesn't decode.
+    UnknownVelocitySubtype(u8),
     /// A bit-level read/write failed while decoding/encoding a message.
     Bit(BitError),
 }
@@ -85,6 +88,9 @@ impl fmt::Display for MessageError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::UnknownTypeCode(tc) => write!(f, "unknown/undecoded ADS-B type code: {tc}"),
+            Self::UnknownVelocitySubtype(st) => {
+                write!(f, "unknown/reserved airborne velocity subtype: {st}")
+            }
             Self::Bit(e) => write!(f, "{e}"),
         }
     }
