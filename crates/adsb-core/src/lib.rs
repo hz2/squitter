@@ -76,15 +76,30 @@ mod tests {
     #[test]
     fn decodes_a_real_frame() {
         let msg = decode_line("8D406B902015A678D4D220AA4BDA").unwrap();
-        let AdsbMessage::Identification(id) = msg;
+        let AdsbMessage::Identification(id) = msg else {
+            panic!("expected Identification");
+        };
         assert_eq!(id.type_code, 4);
     }
 
     #[test]
     fn decodes_and_recognizes_the_klm_callsign_fixture() {
         let msg = decode_line("8D4840D6202CC371C32CE0576098").unwrap();
-        let AdsbMessage::Identification(id) = msg;
+        let AdsbMessage::Identification(id) = msg else {
+            panic!("expected Identification");
+        };
         assert_eq!(id.callsign.as_str(), "KLM1023");
+    }
+
+    #[test]
+    fn decodes_a_real_airborne_position_frame() {
+        let msg = decode_line("8D40058B58C901375147EFD09357").unwrap();
+        let AdsbMessage::AirbornePosition(pos) = msg else {
+            panic!("expected AirbornePosition");
+        };
+        assert_eq!(pos.altitude, message::Altitude::BarometricFeet(39_000));
+        assert_eq!(pos.lat_cpr, 39848);
+        assert_eq!(pos.lon_cpr, 83951);
     }
 
     #[test]
