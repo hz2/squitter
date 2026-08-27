@@ -202,3 +202,25 @@ mod tests {
         assert_eq!(reparsed, original);
     }
 }
+
+// Frame::parse takes arbitrary text off the wire, so it needs to reject
+// garbage rather than panic: wrong lengths, non-hex characters, and
+// multi-byte UTF-8 (whose byte length doesn't match its character count)
+// have all been sources of off-by-one panics in hand-written hex parsers
+// elsewhere, so this fuzzes arbitrary Unicode strings, not just ASCII.
+#[cfg(test)]
+mod proptests {
+    extern crate std;
+
+    use proptest::prelude::*;
+    use std::string::String;
+
+    use super::Frame;
+
+    proptest! {
+        #[test]
+        fn parse_never_panics(s: String) {
+            let _ = Frame::parse(&s);
+        }
+    }
+}

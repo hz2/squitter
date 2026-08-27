@@ -14,6 +14,10 @@ frames), commonly represented as raw hex (e.g. `dump1090`'s
   fixture is a real captured hex frame, cross-checked against
   [`pyModeS`](https://github.com/junzis/pyModeS)'s own test suite, not
   synthetic round trips.
+- **Fuzz-tested with [proptest](https://docs.rs/proptest)**: message
+  decode/encode never panics on arbitrary bytes, and reaches a fixed point
+  after one encode/decode pass, over the full space of raw `ME` payloads
+  (not just the handful of fixed fixtures above).
 - **CPR position decoding**, including the harder surface-CPR case (which
   needs a nearby reference position to disambiguate its 90° latitude zone),
   verified against real airborne and surface position pairs.

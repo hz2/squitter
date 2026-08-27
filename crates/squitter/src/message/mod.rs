@@ -68,3 +68,49 @@ impl AdsbMessage {
         }
     }
 }
+
+// Fuzzes AdsbMessage::decode/encode over arbitrary 56-bit ME payloads,
+// rather than hand-picked per-field strategies: every raw bit pattern is a
+// legal input to decode (only the type code selects a family), so this
+// exercises the sign/scale arithmetic in every message type's decode and
+// encode (altitude, velocity, movement) against boundary values a
+// hand-written strategy would likely miss.
+#[cfg(test)]
+mod proptests {
+    use proptest::prelude::*;
+
+    use super::AdsbMessage;
+    use crate::bits::BitWriter;
+
+    proptest! {
+        #[test]
+        fn decode_never_panics(me: [u8; 7]) {
+            let _ = AdsbMessage::decode(&me);
+        }
+
+        // Not `decode(me) == decode(encode(decode(me)))`: the identification
+        // six-bit alphabet (string.rs) is intentionally lossy on its unused
+        // code points (they collapse to `#`, which itself re-encodes to
+        // space, not back to the original code point) -- a real callsign
+        // never uses them, so this isn't a bug, but it does mean arbitrary
+        // raw bytes aren't preserved on the first pass. What must hold for
+        // any message type is that encode/decode reaches a fixed point:
+        // once a message has been through one encode/decode pass, doing it
+        // again changes nothing further.
+        #[test]
+        fn decode_encode_decode_reaches_a_fixed_point(me: [u8; 7]) {
+            if let Ok(msg) = AdsbMessage::decode(&me) {
+                let msg2 = encode_then_decode(&msg);
+                let msg3 = encode_then_decode(&msg2);
+                prop_assert_eq!(msg2, msg3);
+            }
+        }
+    }
+
+    fn encode_then_decode(msg: &AdsbMessage) -> AdsbMessage {
+        let mut buf = [0u8; 7];
+        let mut w = BitWriter::new(&mut buf);
+        msg.encode(&mut w).unwrap();
+        AdsbMessage::decode(&buf).expect("re-encoded ME must still decode")
+    }
+}
