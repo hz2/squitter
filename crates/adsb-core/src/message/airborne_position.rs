@@ -1,33 +1,9 @@
 //! Airborne Position message — type codes 9-18 (barometric altitude) and
 //! 20-22 (GNSS height).
 
-use super::cpr;
+use super::cpr::{self, CprFormat};
 use crate::bits::{BitReader, BitWriter};
 use crate::error::{BitError, MessageError};
-
-/// Which CPR encoding (even/odd latitude-zone size) a position report used.
-/// A single frame's position is ambiguous on its own; pairing one even and
-/// one odd frame (see [`PositionPair`]) resolves it exactly.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CprFormat {
-    /// Even-format CPR encoding.
-    Even,
-    /// Odd-format CPR encoding.
-    Odd,
-}
-
-impl CprFormat {
-    const fn from_raw(v: u8) -> Self {
-        if v == 0 { Self::Even } else { Self::Odd }
-    }
-
-    const fn to_raw(self) -> u8 {
-        match self {
-            Self::Even => 0,
-            Self::Odd => 1,
-        }
-    }
-}
 
 /// A position report's altitude, decoded per its type code's encoding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

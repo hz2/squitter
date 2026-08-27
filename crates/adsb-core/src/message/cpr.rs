@@ -15,6 +15,31 @@
 
 const CPR_DENOM: f64 = 131_072.0; // 2^17
 
+/// Which CPR encoding (even/odd latitude-zone size) a position report used.
+/// A single frame's position is ambiguous on its own; pairing one even and
+/// one odd frame resolves it (see [`super::AirbornePosition`]'s
+/// `PositionPair` and this module's [`global_decode`]/[`surface_global_decode`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CprFormat {
+    /// Even-format CPR encoding.
+    Even,
+    /// Odd-format CPR encoding.
+    Odd,
+}
+
+impl CprFormat {
+    pub(crate) const fn from_raw(v: u8) -> Self {
+        if v == 0 { Self::Even } else { Self::Odd }
+    }
+
+    pub(crate) const fn to_raw(self) -> u8 {
+        match self {
+            Self::Even => 0,
+            Self::Odd => 1,
+        }
+    }
+}
+
 /// `core`-only floor for f64. Correct for any `x` within `i64` range, which
 /// every value this module computes always is (CPR math never produces
 /// magnitudes anywhere near that large).
@@ -206,6 +231,88 @@ pub fn global_decode(
     Some((lat, lon))
 }
 
+/// Resolves an absolute latitude/longitude from a paired even-format and
+/// odd-format *surface* CPR frame (the raw 17-bit `LAT-CPR`/`LON-CPR`
+/// fields from a [`super::SurfacePosition`] message pair).
+///
+/// Per RTCA DO-260B §A.1.7.4. Surface CPR spans only a 90° latitude zone
+/// (versus 360° for airborne) and four longitude quadrants, so -- unlike
+/// [`global_decode`] -- a nearby reference position (typically the
+/// receiving station's own location) is required to disambiguate which
+/// hemisphere and quadrant the aircraft is actually in; the reference must
+/// be within about 45 nautical miles of the true position.
+///
+/// # Errors
+/// Returns `None` if the frames fall in different CPR latitude zones.
+#[must_use]
+#[allow(
+    clippy::similar_names,
+    reason = "north/south suffixes are the clearest naming here"
+)]
+pub fn surface_global_decode(
+    lat_cpr_even_raw: u32,
+    lon_cpr_even_raw: u32,
+    lat_cpr_odd_raw: u32,
+    lon_cpr_odd_raw: u32,
+    lat_ref: f64,
+    lon_ref: f64,
+    even_is_newer: bool,
+) -> Option<(f64, f64)> {
+    let cpr_lat_even = f64::from(lat_cpr_even_raw) / CPR_DENOM;
+    let cpr_lon_even = f64::from(lon_cpr_even_raw) / CPR_DENOM;
+    let cpr_lat_odd = f64::from(lat_cpr_odd_raw) / CPR_DENOM;
+    let cpr_lon_odd = f64::from(lon_cpr_odd_raw) / CPR_DENOM;
+
+    let j = floor(59.0 * cpr_lat_even - 60.0 * cpr_lat_odd + 0.5);
+
+    // surface CPR's 90-degree zone is ambiguous between two hemispheres;
+    // resolve using whichever is actually closer to the reference position,
+    // not the reference's own hemisphere (a receiver and aircraft can
+    // straddle the equator while still within the 45 NM limit).
+    let lat_even_n = (90.0 / 60.0) * (rem_euclid(j, 60.0) + cpr_lat_even);
+    let lat_odd_n = (90.0 / 59.0) * (rem_euclid(j, 59.0) + cpr_lat_odd);
+    let lat_even_s = lat_even_n - 90.0;
+    let lat_odd_s = lat_odd_n - 90.0;
+
+    let newer_n = if even_is_newer { lat_even_n } else { lat_odd_n };
+    let newer_s = if even_is_newer { lat_even_s } else { lat_odd_s };
+    let (lat_even, lat_odd) = if (lat_ref - newer_n).abs() <= (lat_ref - newer_s).abs() {
+        (lat_even_n, lat_odd_n)
+    } else {
+        (lat_even_s, lat_odd_s)
+    };
+
+    if nl(lat_even) != nl(lat_odd) {
+        return None;
+    }
+
+    let lat = if even_is_newer { lat_even } else { lat_odd };
+    let nl_here = f64::from(nl(lat));
+    let m = floor(cpr_lon_even * (nl_here - 1.0) - cpr_lon_odd * nl_here + 0.5);
+
+    let (ni, cpr_lon_selected) = if even_is_newer {
+        (nl_here.max(1.0), cpr_lon_even)
+    } else {
+        ((nl_here - 1.0).max(1.0), cpr_lon_odd)
+    };
+    let lon_base = (90.0 / ni) * (rem_euclid(m, ni) + cpr_lon_selected);
+
+    // four candidate longitudes (one per 90-degree quadrant), each wrapped
+    // to [-180, 180]; pick whichever is circularly closest to lon_ref.
+    let mut best_lon = lon_base;
+    let mut best_dist = f64::INFINITY;
+    for q in [0.0, 90.0, 180.0, 270.0] {
+        let candidate = rem_euclid(lon_base + q + 180.0, 360.0) - 180.0;
+        let dist = (rem_euclid(candidate - lon_ref + 180.0, 360.0) - 180.0).abs();
+        if dist < best_dist {
+            best_dist = dist;
+            best_lon = candidate;
+        }
+    }
+
+    Some((lat, best_lon))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -275,5 +382,19 @@ mod tests {
         // guard must reject it. Regression fixture for a real bug pyModeS
         // hit: prior to the guard this resolved to lat ~113 deg.
         assert_eq!(global_decode(113_939, 119_217, 72_761, 59_498, false), None);
+    }
+
+    #[test]
+    fn surface_decode_resolves_a_real_lfbo_taxiway_pair() {
+        // real even/odd surface pair (DF17, ICAO 3A23FF taxiing at LFBO
+        // Toulouse-Blagnac), CPR fields extracted from hex messages
+        // 903a23ff426a38565950432ebf95 (even) and 903a23ff426a4e65f7487a775d17
+        // (odd); expected result independently verified by pyModeS's own
+        // `surface_position_pair` test suite, resolved against the airport
+        // reference position.
+        let (lat, lon) =
+            surface_global_decode(11052, 86083, 78587, 84090, 43.63, 1.37, false).unwrap();
+        assert!((lat - 43.626_46).abs() < 1e-3);
+        assert!((lon - 1.374_76).abs() < 1e-3);
     }
 }
