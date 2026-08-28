@@ -1,6 +1,8 @@
 # squitter
 
 [![CI](https://github.com/hz2/squitter/actions/workflows/ci.yml/badge.svg)](https://github.com/hz2/squitter/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/squitter.svg)](https://crates.io/crates/squitter)
+[![docs.rs](https://img.shields.io/docsrs/squitter)](https://docs.rs/squitter)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![no_std](https://img.shields.io/badge/no__std-yes-brightgreen.svg)](#)
 
