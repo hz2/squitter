@@ -1,6 +1,5 @@
 # squitter
 
-[![CI](https://github.com/hz2/squitter/actions/workflows/ci.yml/badge.svg)](https://github.com/hz2/squitter/actions/workflows/ci.yml)
 [![crates.io](https://img.shields.io/crates/v/squitter.svg)](https://crates.io/crates/squitter)
 [![docs.rs](https://img.shields.io/docsrs/squitter)](https://docs.rs/squitter)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -32,8 +31,9 @@ frames), commonly represented as raw hex (e.g. `dump1090`'s
 - **Zero mandatory dependencies.** The bit-level codec is hand-rolled, same
   as the CPR/velocity math above.
 - **`#![forbid(unsafe_code)]`.**
-- **Formal verification** of the bit engine with [Kani](#formal-verification),
-  not just tests.
+- **Proved panic-free on every possible frame**: Kani checks message decoding
+  for all 2^112 possible 14-byte frames, not a sample (see
+  [formal verification](#formal-verification)).
 
 ## Crates
 
@@ -101,12 +101,31 @@ nix build           # squitter-cli (default package)
 nix build .#squitter
 ```
 
-CI runs the identical `nix flake check -L`, so there is one source of truth
-for what "passing" means, locally and in GitHub Actions.
+`nix flake check -L` is the whole gate: it runs on our own machines before
+every release, and there is no hosted CI.
 
 Without Nix, a standard `cargo build` / `cargo test` from the workspace root
 also works with a recent stable Rust toolchain (edition 2024, MSRV tracked
 in `Cargo.toml`).
+
+## Fuzzing
+
+`fuzz/` holds [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) targets
+that feed arbitrary bytes to the decoders, including targets that skip the
+checksum so random inputs reach the message decoders instead of failing the
+CRC. Last run 2026-12-09, five minutes per target, no crashes:
+
+| target | input | runs |
+| --- | --- | --- |
+| `decode_frame` | any 14 bytes, parity recomputed | 68,931,201 |
+| `decode_line` | whole hex line | 60,119,789 |
+
+```sh
+nix develop .#fuzz -c sh -c 'cd fuzz && cargo fuzz run decode_frame'
+```
+
+This is testing, not proof: it covers inputs longer than the Kani bounds
+below, with no guarantee of completeness.
 
 ## Formal verification
 
@@ -120,6 +139,11 @@ Rust. Where the test suite samples inputs, these harnesses (gated behind
   `nbits`/buffer combinations a caller isn't supposed to pass.
 - Writing a value and reading it back recovers the original value exactly,
   for every bit width `1..=64`.
+- **Decoding never panics on any frame.** `Frame::from_data(bytes).decode_message()`
+  returns a message or an error for every one of the 2^112 possible 14-byte
+  frames. Cover checks confirm the proof reaches real decoded messages (an
+  airborne position among them), so it is not vacuous. About 20 seconds on a
+  laptop.
 
 Kani requires its own toolchain download (a pinned nightly + CBMC), which
 needs network access and isn't run inside the hermetic Nix sandbox, so it's

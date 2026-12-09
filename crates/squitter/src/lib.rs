@@ -146,3 +146,23 @@ mod tests {
         assert_eq!(re_decoded, original);
     }
 }
+
+#[cfg(kani)]
+mod verification {
+    use super::*;
+
+    /// Every one of the 2^112 possible 14-byte frames decodes or returns an
+    /// error; none panics. The parity bytes are recomputed by `from_data`,
+    /// which does not change what `decode_message` reads.
+    #[kani::proof]
+    #[kani::unwind(115)]
+    fn decode_any_frame_never_panics() {
+        let bytes: [u8; 14] = kani::any();
+        let r = Frame::from_data(bytes).decode_message();
+        kani::cover!(r.is_ok(), "some frame decodes");
+        kani::cover!(
+            matches!(r, Ok(AdsbMessage::AirbornePosition(_))),
+            "an airborne position decodes"
+        );
+    }
+}
