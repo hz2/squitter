@@ -50,7 +50,7 @@ fn render(line: &str) -> String {
             let _ = writeln!(out, "capability:   {}", frame.capability());
             match frame.decode_message() {
                 Ok(msg) => {
-                    let _ = write!(out, "{msg:#?}");
+                    let _ = write!(out, "{}\n--- decoded fields ---\n{msg:#?}", summary(&msg));
                 }
                 Err(e) => {
                     let _ = write!(out, "message error: {e:?}");
@@ -59,4 +59,62 @@ fn render(line: &str) -> String {
         }
     }
     out
+}
+
+// one plain-language line per message, in everyday units
+fn summary(msg: &squitter::AdsbMessage) -> String {
+    use squitter::AdsbMessage as M;
+    use squitter::message::{Altitude, VelocityData};
+    match msg {
+        M::Identification(id) => format!("callsign {}", id.callsign),
+        M::AirbornePosition(p) => {
+            let alt = match p.altitude {
+                Altitude::BarometricFeet(ft) => format!("{ft} ft (barometric)"),
+                Altitude::GnssMeters(m) => format!("{m} m (GNSS)"),
+                Altitude::Gillham(raw) => format!("Gillham-coded altitude {raw}"),
+                Altitude::NotAvailable => "altitude not available".to_string(),
+            };
+            format!(
+                "{alt}; latitude and longitude need an even and an odd frame (CPR), so one frame cannot give them"
+            )
+        }
+        M::AirborneVelocity(v) => {
+            let vs = v
+                .vertical_rate_fpm
+                .map_or(String::new(), |r| format!(", vertical rate {r} ft/min"));
+            match v.velocity {
+                VelocityData::GroundSpeed {
+                    east_west_knots: Some(ew),
+                    north_south_knots: Some(ns),
+                } => {
+                    let track = f64::from(ew)
+                        .atan2(f64::from(ns))
+                        .to_degrees()
+                        .rem_euclid(360.0);
+                    let gs = v.ground_speed_knots().unwrap_or_default();
+                    format!("ground speed {gs:.0} kt, track {track:.1} deg{vs}")
+                }
+                VelocityData::AirSpeed {
+                    heading_degrees,
+                    airspeed_knots,
+                    ..
+                } => {
+                    let h = heading_degrees
+                        .map_or("heading n/a".to_string(), |h| format!("heading {h:.1} deg"));
+                    let a = airspeed_knots
+                        .map_or("airspeed n/a".to_string(), |a| format!("airspeed {a} kt"));
+                    format!("{a}, {h}{vs}")
+                }
+                VelocityData::GroundSpeed { .. } => format!("ground speed not available{vs}"),
+            }
+        }
+        M::SurfacePosition(_) => {
+            "surface position (on the ground); see the fields below".to_string()
+        }
+        // the enum is non_exhaustive
+        other => format!(
+            "{}",
+            format!("{other:?}").split('(').next().unwrap_or_default()
+        ),
+    }
 }
