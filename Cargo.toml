@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["crates/squitter", "crates/squitter-cli"]
-exclude = ["fuzz"]
+exclude = ["fuzz", "demo"]
 
 [workspace.package]
 version = "0.1.1"

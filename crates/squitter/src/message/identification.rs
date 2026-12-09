@@ -5,7 +5,7 @@ use crate::error::{BitError, MessageError};
 use crate::string::{ascii_to_sixbit, sixbit_to_ascii};
 
 /// An 8-character callsign, as carried by an [`Identification`] message.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct CallSign {
     buf: [u8; 8],
 }
@@ -20,6 +20,13 @@ impl CallSign {
             end -= 1;
         }
         core::str::from_utf8(&self.buf[..end]).unwrap_or_default()
+    }
+}
+
+// debug shows the text, not the raw buffer
+impl core::fmt::Debug for CallSign {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_tuple("CallSign").field(&self.as_str()).finish()
     }
 }
 

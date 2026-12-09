@@ -35,6 +35,10 @@ frames), commonly represented as raw hex (e.g. `dump1090`'s
   for all 2^112 possible 14-byte frames, not a sample (see
   [formal verification](#formal-verification)).
 
+**Try it in your browser:** [hz2.github.io/squitter](https://hz2.github.io/squitter/)
+paste a frame and it is decoded locally by this crate compiled to WebAssembly.
+The page source and build script are in [`demo/`](demo).
+
 ## Crates
 
 | Crate | Description |
