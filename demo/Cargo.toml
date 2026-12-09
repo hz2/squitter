@@ -1,0 +1,16 @@
+[package]
+name = "squitter-demo"
+version = "0.0.0"
+publish = false
+edition = "2024"
+description = "Browser demo: decodes one ADS-B line with squitter compiled to WebAssembly"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+squitter = { path = "../crates/squitter" }
+
+[profile.release]
+opt-level = "s"
+lto = true
