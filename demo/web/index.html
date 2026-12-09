@@ -36,9 +36,11 @@ Nothing is sent anywhere.</p>
   const input = document.getElementById("line"), out = document.getElementById("out");
   function run() {
     const bytes = enc.encode(input.value).slice(0, 256);
-    new Uint8Array(w.memory.buffer, w.input_ptr(), bytes.length).set(bytes);
+    const inPtr = w.input_ptr(); // may grow memory, so read the buffer after
+    new Uint8Array(w.memory.buffer, inPtr, bytes.length).set(bytes);
     const n = w.decode(bytes.length);
-    out.textContent = dec.decode(new Uint8Array(w.memory.buffer, w.output_ptr(), n));
+    const outPtr = w.output_ptr();
+    out.textContent = dec.decode(new Uint8Array(w.memory.buffer, outPtr, n));
   }
   input.addEventListener("input", run);
   for (const b of document.querySelectorAll("[data-l]")) b.onclick = () => { input.value = b.dataset.l; run(); };
